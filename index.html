@@ -1,13 +1,927 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hello World!</title>
-</head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remote Realms Calculator</title>
+  <style>
+    :root {
+      --bg: #091224;
+      --panel: rgba(10, 20, 40, 0.92);
+      --text: #eef3ff;
+      --muted: #b8c3dd;
+      --border: rgba(122, 145, 191, 0.25);
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.18);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
 
-<h1> Hello World! </h1>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 30%),
+        radial-gradient(circle at left center, rgba(139, 92, 246, 0.1), transparent 30%),
+        linear-gradient(180deg, var(--bg) 0%, #07101f 100%);
+      line-height: 1.5;
+    }
+
+    .container {
+      width: min(1220px, calc(100% - 32px));
+      margin: 24px auto 48px;
+    }
+
+    .hero, .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    h1, h2, h3 { margin: 0 0 12px; }
+    h1 { font-size: clamp(1.8rem, 3vw, 3rem); }
+    h2 { font-size: 1.6rem; }
+    h3 { font-size: 1.05rem; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    .small { font-size: 0.92rem; color: var(--muted); }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(139, 92, 246, 0.32);
+      color: #ddd6fe;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 0 0 24px;
+    }
+
+    .tab-button {
+      border: 1px solid var(--border);
+      background: rgba(55, 65, 81, 0.35);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-button:hover { transform: translateY(-1px); }
+
+    .tab-button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.18);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      grid-column: span 12;
+      padding: 22px;
+    }
+
+    .half { grid-column: span 6; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mode-group {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .radio-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    label {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(3, 12, 28, 0.94);
+      color: var(--text);
+      padding: 13px 14px;
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus, button:focus, a:focus {
+      outline: 3px solid rgba(139, 92, 246, 0.22);
+      outline-offset: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button.action {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: rgba(55, 65, 81, 0.35);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .results {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .result-box {
+      border: 1px solid var(--border);
+      background: rgba(3, 12, 28, 0.94);
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 96px;
+    }
+
+    .result-label {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .result-value {
+      font-size: clamp(1.1rem, 2vw, 1.9rem);
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .message {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(127, 29, 29, 0.25);
+      color: #fecaca;
+    }
+
+    .message.visible { display: block; }
+
+    .success-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: rgba(21, 128, 61, 0.14);
+      color: #d1fae5;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      table-layout: fixed;
+    }
+
+    th, td {
+      padding: 11px 10px;
+      border: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: rgba(15, 28, 53, 0.92);
+      color: var(--text);
+    }
+
+    tbody tr:nth-child(odd) { background: rgba(255, 255, 255, 0.02); }
+
+    .table-controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: end;
+    }
+
+    .table-controls .field { min-width: 180px; flex: 1; }
+
+    .scroll-table {
+      overflow-x: auto;
+      margin-top: 14px;
+      border-radius: 18px;
+    }
+
+    .notice-list {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .notice-list li { margin-bottom: 8px; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(3, 12, 28, 0.94);
+      padding: 14px;
+    }
+
+    .stat .label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .stat .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    .hidden { display: none !important; }
+
+    code {
+      background: rgba(255,255,255,0.06);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #e9d5ff;
+    }
+
+    @media (max-width: 980px) {
+      .half { grid-column: span 12; }
+      .field-grid, .results, .stats-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
 <body>
-    
+  <main class="container">
+    <section class="hero">
+      <h1>Remote Realms Calculator</h1>
+      <p>
+       This tool helps Remote Realms players plan farming progression, compare crop XP values, estimate seeds needed, and map out leveling paths using community-tested data. Remote Realms is an RPG centered on skill training, gathering, crafting, and long-term progression, and this web-based calculator is designed to make farming and XP planning easier while you play.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Plan farming XP runs</span>
+        <span class="pill">Compare crop XP values</span>
+        <span class="pill">Estimate seeds needed</span>
+        <span class="pill">Level progression calculator</span>
+        <span class="pill">Community-validated data</span>
+      </div>
+      <div class="controls" style="margin-top:16px;">
+        <a class="tab-button" href="https://remoterealms.com/downloads" target="_blank" rel="noopener noreferrer">Play Remote Realms</a>
+        <a class="tab-button" href="https://remote-realms.fandom.com/wiki/Getting_Started" target="_blank" rel="noopener noreferrer">Getting Started</a>
+        <a class="tab-button" href="https://hiscores.remoterealms.com/" target="_blank" rel="noopener noreferrer">Hiscores</a>
+        <a class="tab-button" href="https://discord.com/invite/jtNKEVtvwd" target="_blank" rel="noopener noreferrer">Discord</a>
+        <a class="tab-button" href="https://www.youtube.com/channel/UCgGZ9uD-VIdTJLeTqbZM7Kg" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a class="tab-button" href="https://biota.remoterealms.com/?v=home" target="_blank" rel="noopener noreferrer">Biota</a>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Main sections">
+      <button class="tab-button active" data-tab="xp-calculator-panel">XP Calculator</button>
+      <button class="tab-button" data-tab="farming-calculator-panel">Farming Calculator</button>
+      <button class="tab-button" data-tab="xp-data-panel">XP Data</button>
+      <button class="tab-button" data-tab="farming-data-panel">Farming Data</button>
+      <button class="tab-button" data-tab="data-notes-panel">Project Notes</button>
+      <button class="tab-button" data-tab="feedback-panel">Feedback</button>
+    </nav>
+
+    <section id="xp-calculator-panel" class="tab-panel active">
+      <div class="grid">
+        <article class="card half">
+          <h2>XP Calculator</h2>
+          <p>Choose whether you want to enter your current level or your total XP. The calculator can work with either method.</p>
+
+          <div class="mode-group" aria-label="XP input mode">
+            <label class="radio-label"><input type="radio" name="xpInputMode" value="level" checked /> Use current level</label>
+            <label class="radio-label"><input type="radio" name="xpInputMode" value="xp" /> Use total XP</label>
+          </div>
+
+          <div class="field-grid">
+            <div class="field" id="xpLevelField">
+              <label for="xpCurrentLevel">Current Level</label>
+              <select id="xpCurrentLevel"></select>
+            </div>
+            <div class="field hidden" id="xpTotalField">
+              <label for="xpCurrentTotal">Current Total XP</label>
+              <input id="xpCurrentTotal" type="number" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="xpTargetLevel">Target Level</label>
+              <select id="xpTargetLevel"></select>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="action" id="xpCalculateButton">Calculate XP</button>
+            <button class="secondary" id="xpResetButton" type="button">Reset</button>
+          </div>
+
+          <div id="xpMessage" class="message" role="alert"></div>
+
+          <div class="results" aria-live="polite">
+            <div class="result-box"><span class="result-label">Current Level</span><div id="xpDetectedLevelResult" class="result-value">1</div></div>
+            <div class="result-box"><span class="result-label">Current Total XP</span><div id="xpCurrentTotalResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Target Level Total XP</span><div id="xpTargetTotalResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Remaining XP</span><div id="xpRemainingResult" class="result-value">0</div></div>
+          </div>
+
+          <p class="small" style="margin-top: 14px;">Remaining XP is calculated as <code>target level total XP - current total XP</code>. If you choose level mode, the calculator uses the baseline XP value for that level.</p>
+        </article>
+
+        <article class="card half">
+          <h2>XP Formula Notes</h2>
+          <table>
+            <thead><tr><th>Item</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Use current level</td><td>The calculator looks up the baseline cumulative XP for the selected level.</td></tr>
+              <tr><td>Use total XP</td><td>The calculator detects your current level automatically from the XP table.</td></tr>
+              <tr><td>Remaining XP</td><td><code>target level total XP - current total XP</code>, never below zero.</td></tr>
+            </tbody>
+          </table>
+          <div class="success-box">This version supports both player workflows: entering a known level or entering total XP directly.</div>
+          <div class="stats-row">
+            <div class="stat"><span class="label">Levels in dataset</span><div class="value" id="xpStatLevels">99</div></div>
+            <div class="stat"><span class="label">Level cap</span><div class="value">99</div></div>
+            <div class="stat"><span class="label">First level total XP</span><div class="value">0</div></div>
+            <div class="stat"><span class="label">Level 99 total XP</span><div class="value" id="xpStatCapXp">15,233,507</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="farming-calculator-panel" class="tab-panel">
+      <div class="grid">
+        <article class="card half">
+          <h2>Farming Calculator</h2>
+          <p>Choose whether you want to enter your farming level or your total farming XP. The calculator can work with either method.</p>
+
+          <div class="mode-group" aria-label="Farming input mode">
+            <label class="radio-label"><input type="radio" name="farmInputMode" value="level" checked /> Use farming level</label>
+            <label class="radio-label"><input type="radio" name="farmInputMode" value="xp" /> Use farming XP</label>
+          </div>
+
+          <div class="field-grid">
+            <div class="field" id="farmLevelField">
+              <label for="farmCurrentLevel">Current Farming Level</label>
+              <select id="farmCurrentLevel"></select>
+            </div>
+            <div class="field hidden" id="farmTotalField">
+              <label for="farmCurrentTotalXP">Current Total Farming XP</label>
+              <input id="farmCurrentTotalXP" type="number" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="farmTargetLevel">Target Farming Level</label>
+              <select id="farmTargetLevel"></select>
+            </div>
+            <div class="field">
+              <label for="farmPlotsPerRun">Plots Per Farming Run</label>
+              <input id="farmPlotsPerRun" type="number" min="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="farmSortMode">Crop Sort</label>
+              <select id="farmSortMode">
+                <option value="level">Level unlock</option>
+                <option value="alpha-asc">A to Z</option>
+                <option value="alpha-desc">Z to A</option>
+                <option value="patch">Patch type then level</option>
+                <option value="xp-desc">Highest XP per cycle</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="farmCropSelect">Crop</label>
+              <select id="farmCropSelect"></select>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="action" id="farmCalculateButton">Calculate Farming</button>
+            <button class="secondary" id="farmResetButton" type="button">Reset</button>
+          </div>
+
+          <div id="farmMessage" class="message" role="alert"></div>
+
+          <div class="results" aria-live="polite">
+            <div class="result-box"><span class="result-label">Current Farming Level</span><div id="farmDetectedLevelResult" class="result-value">1</div></div>
+            <div class="result-box"><span class="result-label">Current Total Farming XP</span><div id="farmCurrentTotalResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">XP Remaining</span><div id="farmRemainingXpResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Baseline XP Per Plot / Cycle</span><div id="farmCycleXpResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Estimated Plots Needed</span><div id="farmPlotsNeededResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Estimated Runs Needed</span><div id="farmRunsNeededResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Estimated Seeds Needed</span><div id="farmSeedsNeededResult" class="result-value">0</div></div>
+            <div class="result-box"><span class="result-label">Harvest Assumption</span><div id="farmHarvestAssumptionResult" class="result-value" style="font-size:1rem;">Plant XP + Harvest XP</div></div>
+          </div>
+
+          <p class="small" style="margin-top: 14px;"><strong>Baseline formula:</strong> <code>XP per plot / cycle = Plant XP + Harvest XP</code>. These results are conservative low-end planning estimates and do not include compost or other mechanics still under testing.</p>
+        </article>
+
+        <article class="card half">
+          <h2>Selected Crop Details</h2>
+          <table>
+            <thead><tr><th>Field</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Crop</td><td id="detailCrop">-</td></tr>
+              <tr><td>Patch Type</td><td id="detailPatchType">-</td></tr>
+              <tr><td>Level Requirement</td><td id="detailLevelRequirement">-</td></tr>
+              <tr><td>Seeds to Plant</td><td id="detailSeedsToPlant">-</td></tr>
+              <tr><td>Plant XP</td><td id="detailPlantXP">-</td></tr>
+              <tr><td>Harvest XP</td><td id="detailHarvestXP">-</td></tr>
+              <tr><td>Baseline XP Per Plot / Cycle</td><td id="detailCycleXP">-</td></tr>
+              <tr><td>Harvest Assumption</td><td id="detailHarvestAssumption">Plant XP + Harvest XP</td></tr>
+              <tr><td>Growth Time</td><td id="detailGrowthTime">-</td></tr>
+            </tbody>
+          </table>
+          <div class="success-box">Compost is still intentionally excluded. It can be added later once the values are stable enough to model confidently.</div>
+          <div class="stats-row">
+            <div class="stat"><span class="label">Farming records</span><div class="value" id="farmStatRecords">28</div></div>
+            <div class="stat"><span class="label">Patch types</span><div class="value" id="farmStatPatchTypes">5</div></div>
+            <div class="stat"><span class="label">Lowest crop level</span><div class="value" id="farmStatMinLevel">1</div></div>
+            <div class="stat"><span class="label">Highest crop level</span><div class="value" id="farmStatMaxLevel">71</div></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="xp-data-panel" class="tab-panel">
+      <div class="grid">
+        <article class="card">
+          <h2>XP Data Table</h2>
+          <p>Browse the full Remote Realms XP progression table used by the calculator. You can search the table by level below.</p>
+          <div class="table-controls">
+            <div class="field">
+              <label for="xpSearch">Search by Level</label>
+              <input id="xpSearch" type="text" placeholder="Example: 50" />
+            </div>
+          </div>
+          <div class="scroll-table">
+            <table>
+              <thead><tr><th>Level</th><th>Total XP</th><th>XP to Next Level</th></tr></thead>
+              <tbody id="xpTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="farming-data-panel" class="tab-panel">
+      <div class="grid">
+        <article class="card">
+          <h2>Farming Data Table</h2>
+          <p>Browse the crop records powering the farming calculator. You can search crops and filter by patch type below.</p>
+          <div class="table-controls">
+            <div class="field">
+              <label for="farmingSearch">Search Crops</label>
+              <input id="farmingSearch" type="text" placeholder="Example: tomato" />
+            </div>
+            <div class="field">
+              <label for="farmingPatchFilter">Filter by Patch Type</label>
+              <select id="farmingPatchFilter"></select>
+            </div>
+          </div>
+          <div class="scroll-table">
+            <table>
+              <thead><tr><th>Patch Type</th><th>Crop</th><th>Level Req</th><th>Seeds to Plant</th><th>Plant XP</th><th>Harvest XP</th><th>XP Per Cycle</th><th>Growth Time</th></tr></thead>
+              <tbody id="farmingTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+ <section id="data-notes-panel" class="tab-panel">
+  <div class="grid">
+    <article class="card">
+      <h2>Community Notes and Development Process</h2>
+      <p>This section outlines how the calculator developed from an initial spreadsheet into a functional tool through testing, player feedback, and ongoing refinement.</p>
+
+      <h3>Community testing</h3>
+      <ul class="notice-list">
+        <li>The calculator began as a spreadsheet used to examine farming XP progression and crop efficiency.</li>
+        <li>Early versions were shared with players, who reviewed calculations, confirmed crop values, and identified usability issues.</li>
+        <li>Feedback led to replacing the original XP input structure with a total XP model, followed by the addition of dual input modes for both level-based and XP-based use.</li>
+        <li>Players compared outputs against their own gameplay, helping confirm that results aligned with in-game experience.</li>
+      </ul>
+
+      <h3>Design decisions</h3>
+      <ul class="notice-list">
+        <li>Both the XP and Farming calculators support input by current level or total XP.</li>
+        <li>Crops can be sorted by level unlock, alphabetical order, patch grouping, and XP value to support different planning approaches.</li>
+        <li>Dataset tables are accessible within the interface, allowing players to review the underlying values used in calculations.</li>
+        <li>Farming calculations clearly present baseline assumptions, where XP per plot is calculated as plant XP plus harvest XP.</li>
+      </ul>
+
+      <h3>Current limitations</h3>
+      <ul class="notice-list">
+        <li>Some crop values remain incomplete as testing continues.</li>
+        <li>The calculator provides baseline XP estimates using plant XP and harvest XP only.</li>
+        <li>Results should be interpreted as planning estimates rather than maximum possible outcomes.</li>
+      </ul>
+
+      <h3>Compost mechanics (not yet modeled)</h3>
+      <ul class="notice-list">
+        <li>Compost can significantly affect crop yield depending on compost level, bin type, and materials used.</li>
+        <li>Community testing indicates strong effects, but results are not yet consistent enough to model reliably.</li>
+        <li>Because of this variability, compost modifiers are intentionally excluded from the current calculations.</li>
+        <li>The calculator therefore reflects baseline farming XP using plant and harvest values only.</li>
+      </ul>
+
+      <h3>Ongoing development</h3>
+      <ul class="notice-list">
+        <li>The tool will continue to develop as players test additional mechanics and provide feedback.</li>
+        <li>Future versions may separate datasets into external files to support easier updates as the game evolves.</li>
+        <li>Additional features may be introduced once the core system is stable and the current project phase is complete.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+    <section id="feedback-panel" class="tab-panel">
+      <div class="grid">
+        <article class="card">
+          <h2>Feedback</h2>
+          <p>This calculator is still evolving based on player testing. If you notice an issue, have a suggestion, or want to help improve the tool, use the feedback form below.</p>
+          <div class="controls">
+            <a class="tab-button" href="https://docs.google.com/forms/d/e/1FAIpQLSd7U6MPq9_xfKLUjgI72liim91SXfN-97IDRlww6m7OsmfUGA/viewform?usp=sharing&ouid=115607868251096227258" target="_blank" rel="noopener noreferrer">Submit Feedback Form</a>
+          </div>
+          <p class="small" style="margin-top:14px;">Submissions are optional and used only to improve the calculator and related data tables.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const xpData = [{"level":1,"totalXP":0,"xpToNext":97},{"level":2,"totalXP":97,"xpToNext":107},{"level":3,"totalXP":204,"xpToNext":119},{"level":4,"totalXP":323,"xpToNext":131},{"level":5,"totalXP":454,"xpToNext":145},{"level":6,"totalXP":599,"xpToNext":160},{"level":7,"totalXP":759,"xpToNext":177},{"level":8,"totalXP":936,"xpToNext":195},{"level":9,"totalXP":1131,"xpToNext":216},{"level":10,"totalXP":1347,"xpToNext":238},{"level":11,"totalXP":1585,"xpToNext":263},{"level":12,"totalXP":1848,"xpToNext":290},{"level":13,"totalXP":2138,"xpToNext":321},{"level":14,"totalXP":2459,"xpToNext":354},{"level":15,"totalXP":2813,"xpToNext":391},{"level":16,"totalXP":3204,"xpToNext":431},{"level":17,"totalXP":3635,"xpToNext":476},{"level":18,"totalXP":4111,"xpToNext":525},{"level":19,"totalXP":4636,"xpToNext":580},{"level":20,"totalXP":5216,"xpToNext":640},{"level":21,"totalXP":5856,"xpToNext":706},{"level":22,"totalXP":6562,"xpToNext":779},{"level":23,"totalXP":7341,"xpToNext":860},{"level":24,"totalXP":8201,"xpToNext":949},{"level":25,"totalXP":9150,"xpToNext":1048},{"level":26,"totalXP":10198,"xpToNext":1157},{"level":27,"totalXP":11355,"xpToNext":1277},{"level":28,"totalXP":12632,"xpToNext":1409},{"level":29,"totalXP":14041,"xpToNext":1555},{"level":30,"totalXP":15596,"xpToNext":1717},{"level":31,"totalXP":17313,"xpToNext":1895},{"level":32,"totalXP":19208,"xpToNext":2092},{"level":33,"totalXP":21300,"xpToNext":2309},{"level":34,"totalXP":23609,"xpToNext":2549},{"level":35,"totalXP":26158,"xpToNext":2813},{"level":36,"totalXP":28971,"xpToNext":3105},{"level":37,"totalXP":32076,"xpToNext":3428},{"level":38,"totalXP":35504,"xpToNext":3784},{"level":39,"totalXP":39288,"xpToNext":4177},{"level":40,"totalXP":43465,"xpToNext":4611},{"level":41,"totalXP":48076,"xpToNext":5091},{"level":42,"totalXP":53167,"xpToNext":5620},{"level":43,"totalXP":58787,"xpToNext":6204},{"level":44,"totalXP":64991,"xpToNext":6849},{"level":45,"totalXP":71840,"xpToNext":7561},{"level":46,"totalXP":79401,"xpToNext":8347},{"level":47,"totalXP":87748,"xpToNext":9215},{"level":48,"totalXP":96963,"xpToNext":10173},{"level":49,"totalXP":107136,"xpToNext":11231},{"level":50,"totalXP":118367,"xpToNext":12399},{"level":51,"totalXP":130766,"xpToNext":13689},{"level":52,"totalXP":144455,"xpToNext":15113},{"level":53,"totalXP":159568,"xpToNext":16685},{"level":54,"totalXP":176253,"xpToNext":18421},{"level":55,"totalXP":194674,"xpToNext":20337},{"level":56,"totalXP":215011,"xpToNext":22453},{"level":57,"totalXP":237464,"xpToNext":24789},{"level":58,"totalXP":262253,"xpToNext":27368},{"level":59,"totalXP":289621,"xpToNext":30215},{"level":60,"totalXP":319836,"xpToNext":33359},{"level":61,"totalXP":353195,"xpToNext":36830},{"level":62,"totalXP":390025,"xpToNext":40663},{"level":63,"totalXP":430688,"xpToNext":44894},{"level":64,"totalXP":475582,"xpToNext":49566},{"level":65,"totalXP":525148,"xpToNext":54724},{"level":66,"totalXP":579872,"xpToNext":60419},{"level":67,"totalXP":640291,"xpToNext":66706},{"level":68,"totalXP":706997,"xpToNext":73648},{"level":69,"totalXP":780645,"xpToNext":81313},{"level":70,"totalXP":861958,"xpToNext":89775},{"level":71,"totalXP":951733,"xpToNext":99118},{"level":72,"totalXP":1050851,"xpToNext":109434},{"level":73,"totalXP":1160285,"xpToNext":120823},{"level":74,"totalXP":1281108,"xpToNext":133398},{"level":75,"totalXP":1414506,"xpToNext":147282},{"level":76,"totalXP":1561788,"xpToNext":162611},{"level":77,"totalXP":1724399,"xpToNext":179536},{"level":78,"totalXP":1903935,"xpToNext":198222},{"level":79,"totalXP":2102157,"xpToNext":218853},{"level":80,"totalXP":2321010,"xpToNext":241631},{"level":81,"totalXP":2562641,"xpToNext":266781},{"level":82,"totalXP":2829422,"xpToNext":294548},{"level":83,"totalXP":3123970,"xpToNext":325206},{"level":84,"totalXP":3449176,"xpToNext":359055},{"level":85,"totalXP":3808231,"xpToNext":396427},{"level":86,"totalXP":4204658,"xpToNext":437689},{"level":87,"totalXP":4642347,"xpToNext":483246},{"level":88,"totalXP":5125593,"xpToNext":533544},{"level":89,"totalXP":5659137,"xpToNext":589079},{"level":90,"totalXP":6248216,"xpToNext":650394},{"level":91,"totalXP":6898610,"xpToNext":718091},{"level":92,"totalXP":7616701,"xpToNext":792835},{"level":93,"totalXP":8409536,"xpToNext":875359},{"level":94,"totalXP":9284895,"xpToNext":966472},{"level":95,"totalXP":10251367,"xpToNext":1067070},{"level":96,"totalXP":11318437,"xpToNext":1178139},{"level":97,"totalXP":12496576,"xpToNext":1300768},{"level":98,"totalXP":13797344,"xpToNext":1436163},{"level":99,"totalXP":15233507,"xpToNext":0}];
+
+    const farmingData = [{"patchType":"Thin","crop":"Potato","levelRequirement":1,"seedsToPlant":3,"plantXP":9,"harvestXP":12,"xpPerCycle":21,"growthTime":"25 mins"},{"patchType":"Thin","crop":"Carrot","levelRequirement":5,"seedsToPlant":3,"plantXP":15,"harvestXP":17,"xpPerCycle":32,"growthTime":"85 mins"},{"patchType":"Thin","crop":"Onion","levelRequirement":14,"seedsToPlant":3,"plantXP":25,"harvestXP":22,"xpPerCycle":47,"growthTime":"105 mins"},{"patchType":"Thin","crop":"Cucumber","levelRequirement":26,"seedsToPlant":3,"plantXP":39,"harvestXP":25,"xpPerCycle":64,"growthTime":"130-35 mins"},{"patchType":"Thin","crop":"Tomato","levelRequirement":32,"seedsToPlant":3,"plantXP":37,"harvestXP":27,"xpPerCycle":64,"growthTime":"130-35 mins"},{"patchType":"Thin","crop":"Avocado","levelRequirement":40,"seedsToPlant":3,"plantXP":67,"harvestXP":44,"xpPerCycle":111,"growthTime":"205-210 mins"},{"patchType":"Thin","crop":"Watermelon","levelRequirement":49,"seedsToPlant":3,"plantXP":85,"harvestXP":57,"xpPerCycle":142,"growthTime":"205-210 mins"},{"patchType":"Thin","crop":"Cacao fruit","levelRequirement":71,"seedsToPlant":3,"plantXP":90,"harvestXP":65,"xpPerCycle":155,"growthTime":"205-210 mins"},{"patchType":"Wide","crop":"Flax","levelRequirement":9,"seedsToPlant":10,"plantXP":16,"harvestXP":21,"xpPerCycle":37,"growthTime":""},{"patchType":"Wide","crop":"Wheat","levelRequirement":21,"seedsToPlant":10,"plantXP":28,"harvestXP":26,"xpPerCycle":54,"growthTime":""},{"patchType":"Wide","crop":"Barley","levelRequirement":27,"seedsToPlant":10,"plantXP":42,"harvestXP":30,"xpPerCycle":72,"growthTime":""},{"patchType":"Wide","crop":"Cotton","levelRequirement":35,"seedsToPlant":10,"plantXP":60,"harvestXP":37,"xpPerCycle":97,"growthTime":""},{"patchType":"Wide","crop":"Sugarcane","levelRequirement":64,"seedsToPlant":10,"plantXP":72,"harvestXP":57,"xpPerCycle":129,"growthTime":""},{"patchType":"Herb","crop":"Panrodon","levelRequirement":11,"seedsToPlant":1,"plantXP":16,"harvestXP":18,"xpPerCycle":34,"growthTime":""},{"patchType":"Herb","crop":"Cerl","levelRequirement":17,"seedsToPlant":1,"plantXP":22,"harvestXP":25,"xpPerCycle":47,"growthTime":""},{"patchType":"Herb","crop":"Tryllium","levelRequirement":21,"seedsToPlant":1,"plantXP":30,"harvestXP":33,"xpPerCycle":63,"growthTime":""},{"patchType":"Herb","crop":"Aljarro","levelRequirement":24,"seedsToPlant":1,"plantXP":33,"harvestXP":37,"xpPerCycle":70,"growthTime":""},{"patchType":"Herb","crop":"Morrithol","levelRequirement":29,"seedsToPlant":1,"plantXP":43,"harvestXP":45,"xpPerCycle":88,"growthTime":""},{"patchType":"Herb","crop":"Landonil","levelRequirement":35,"seedsToPlant":1,"plantXP":50,"harvestXP":54,"xpPerCycle":104,"growthTime":""},{"patchType":"Herb","crop":"Hops","levelRequirement":36,"seedsToPlant":1,"plantXP":52,"harvestXP":52,"xpPerCycle":104,"growthTime":""},{"patchType":"Herb","crop":"Casvuil","levelRequirement":40,"seedsToPlant":1,"plantXP":null,"harvestXP":null,"xpPerCycle":null,"growthTime":""},{"patchType":"Herb","crop":"Ditrisil","levelRequirement":42,"seedsToPlant":1,"plantXP":63,"harvestXP":66,"xpPerCycle":129,"growthTime":""},{"patchType":"Herb","crop":"Sebernis","levelRequirement":47,"seedsToPlant":1,"plantXP":66,"harvestXP":71,"xpPerCycle":137,"growthTime":""},{"patchType":"Herb","crop":"Osukeno","levelRequirement":54,"seedsToPlant":1,"plantXP":72,"harvestXP":72,"xpPerCycle":144,"growthTime":""},{"patchType":"Herb","crop":"Sanatone","levelRequirement":61,"seedsToPlant":1,"plantXP":77,"harvestXP":77,"xpPerCycle":154,"growthTime":""},{"patchType":"Flower","crop":"Twisted blade","levelRequirement":40,"seedsToPlant":1,"plantXP":60,"harvestXP":30,"xpPerCycle":90,"growthTime":""},{"patchType":"Underwater","crop":"Seaweed","levelRequirement":33,"seedsToPlant":1,"plantXP":30,"harvestXP":36,"xpPerCycle":66,"growthTime":""},{"patchType":"Underwater","crop":"Thick kelp","levelRequirement":44,"seedsToPlant":1,"plantXP":50,"harvestXP":48,"xpPerCycle":98,"growthTime":""}];
+
+    const byId = (id) => document.getElementById(id);
+    const formatNumber = (value) => Number(value).toLocaleString();
+    const levelMap = new Map(xpData.map((row) => [row.level, row]));
+
+    function safeNumber(value, fallback = 0) {
+      const num = Number(value);
+      return Number.isFinite(num) ? num : fallback;
+    }
+
+    function setMessage(element, text = '') {
+      element.textContent = text;
+      element.classList.toggle('visible', Boolean(text));
+    }
+
+    function getXPRow(level) {
+      return levelMap.get(Number(level));
+    }
+
+    function getLevelFromTotalXP(totalXP) {
+      let current = xpData[0];
+      for (const row of xpData) {
+        if (row.totalXP <= totalXP) current = row;
+        else break;
+      }
+      return current;
+    }
+
+    function populateLevelSelect(selectEl) {
+      selectEl.innerHTML = xpData.map((row) => `<option value="${row.level}">${row.level}</option>`).join('');
+    }
+
+    function getXpInputMode() {
+      return document.querySelector('input[name="xpInputMode"]:checked').value;
+    }
+
+    function getFarmInputMode() {
+      return document.querySelector('input[name="farmInputMode"]:checked').value;
+    }
+
+    function syncXpMode() {
+      const mode = getXpInputMode();
+      byId('xpLevelField').classList.toggle('hidden', mode !== 'level');
+      byId('xpTotalField').classList.toggle('hidden', mode !== 'xp');
+    }
+
+    function syncFarmMode() {
+      const mode = getFarmInputMode();
+      byId('farmLevelField').classList.toggle('hidden', mode !== 'level');
+      byId('farmTotalField').classList.toggle('hidden', mode !== 'xp');
+    }
+
+    function getCurrentXpContext() {
+      if (getXpInputMode() === 'level') {
+        const level = safeNumber(byId('xpCurrentLevel').value, 1);
+        const row = getXPRow(level) || xpData[0];
+        return { level: row.level, totalXP: row.totalXP };
+      }
+      const totalXP = Math.max(0, safeNumber(byId('xpCurrentTotal').value, 0));
+      const row = getLevelFromTotalXP(totalXP);
+      return { level: row.level, totalXP };
+    }
+
+    function getCurrentFarmContext() {
+      if (getFarmInputMode() === 'level') {
+        const level = safeNumber(byId('farmCurrentLevel').value, 1);
+        const row = getXPRow(level) || xpData[0];
+        return { level: row.level, totalXP: row.totalXP };
+      }
+      const totalXP = Math.max(0, safeNumber(byId('farmCurrentTotalXP').value, 0));
+      const row = getLevelFromTotalXP(totalXP);
+      return { level: row.level, totalXP };
+    }
+
+    function getSortedCrops(mode) {
+      const list = [...farmingData];
+      if (mode === 'alpha-asc') list.sort((a, b) => a.crop.localeCompare(b.crop));
+      else if (mode === 'alpha-desc') list.sort((a, b) => b.crop.localeCompare(a.crop));
+      else if (mode === 'patch') list.sort((a, b) => a.patchType.localeCompare(b.patchType) || a.levelRequirement - b.levelRequirement || a.crop.localeCompare(b.crop));
+      else if (mode === 'xp-desc') list.sort((a, b) => safeNumber(b.xpPerCycle, -1) - safeNumber(a.xpPerCycle, -1) || a.crop.localeCompare(b.crop));
+      else list.sort((a, b) => a.levelRequirement - b.levelRequirement || a.crop.localeCompare(b.crop));
+      return list;
+    }
+
+    function getSelectedCrop() {
+      return farmingData.find((item) => item.crop === byId('farmCropSelect').value) || null;
+    }
+
+    function updateCropSelect() {
+      const select = byId('farmCropSelect');
+      const previous = select.value;
+      const sorted = getSortedCrops(byId('farmSortMode').value);
+      select.innerHTML = '';
+      sorted.forEach((crop) => {
+        const option = document.createElement('option');
+        option.value = crop.crop;
+        option.textContent = `${crop.crop} (${crop.patchType}, Lvl ${crop.levelRequirement})`;
+        select.appendChild(option);
+      });
+      if (sorted.some((crop) => crop.crop === previous)) select.value = previous;
+      updateSelectedCropDetails();
+    }
+
+    function updateSelectedCropDetails() {
+      const crop = getSelectedCrop();
+      byId('detailCrop').textContent = crop?.crop ?? '-';
+      byId('detailPatchType').textContent = crop?.patchType ?? '-';
+      byId('detailLevelRequirement').textContent = crop?.levelRequirement ?? '-';
+      byId('detailSeedsToPlant').textContent = crop?.seedsToPlant ?? '-';
+      byId('detailPlantXP').textContent = crop?.plantXP ?? 'Missing';
+      byId('detailHarvestXP').textContent = crop?.harvestXP ?? 'Missing';
+      byId('detailCycleXP').textContent = crop?.xpPerCycle ?? 'Missing';
+      byId('detailHarvestAssumption').textContent = 'Plant XP + Harvest XP';
+      byId('detailGrowthTime').textContent = crop?.growthTime || 'Not listed';
+    }
+
+    function calculateXP() {
+      const current = getCurrentXpContext();
+      const targetLevel = safeNumber(byId('xpTargetLevel').value, 10);
+      const targetRow = getXPRow(targetLevel);
+      const messageEl = byId('xpMessage');
+      setMessage(messageEl, '');
+
+      if (!targetRow) {
+        setMessage(messageEl, 'Target level could not be matched to the dataset.');
+        return;
+      }
+
+      if (targetLevel < current.level) {
+        setMessage(messageEl, 'Target level is below your current level. Remaining XP is shown as 0.');
+      }
+
+      if (getXpInputMode() === 'xp' && current.totalXP > xpData[xpData.length - 1].totalXP) {
+        setMessage(messageEl, 'Current total XP is above the level 99 value in this dataset. The calculator will treat you as level 99.');
+      }
+
+      const remaining = Math.max(0, targetRow.totalXP - current.totalXP);
+      byId('xpDetectedLevelResult').textContent = formatNumber(current.level);
+      byId('xpCurrentTotalResult').textContent = formatNumber(current.totalXP);
+      byId('xpTargetTotalResult').textContent = formatNumber(targetRow.totalXP);
+      byId('xpRemainingResult').textContent = formatNumber(remaining);
+    }
+
+    function resetXP() {
+      document.querySelector('input[name="xpInputMode"][value="level"]').checked = true;
+      byId('xpCurrentLevel').value = '1';
+      byId('xpCurrentTotal').value = '0';
+      byId('xpTargetLevel').value = '10';
+      syncXpMode();
+      calculateXP();
+    }
+
+    function calculateFarming() {
+      const current = getCurrentFarmContext();
+      const targetLevel = safeNumber(byId('farmTargetLevel').value, 10);
+      const targetRow = getXPRow(targetLevel);
+      const plotsPerRun = Math.max(1, safeNumber(byId('farmPlotsPerRun').value, 1));
+      const crop = getSelectedCrop();
+      const messageEl = byId('farmMessage');
+      setMessage(messageEl, '');
+
+      if (!crop || !targetRow) {
+        setMessage(messageEl, 'Choose a crop and valid target level first.');
+        return;
+      }
+
+      if (targetLevel < current.level) {
+        setMessage(messageEl, 'Target farming level is below your current farming level. Remaining XP is shown as 0.');
+      }
+
+      if (current.level < crop.levelRequirement) {
+        setMessage(messageEl, `${crop.crop} unlocks at level ${crop.levelRequirement}. Results are still shown here for planning.`);
+      }
+
+      if (crop.xpPerCycle == null) {
+        setMessage(messageEl, `${crop.crop} is missing one or more XP values in the dataset, so the calculator cannot produce a reliable total for it yet.`);
+        byId('farmDetectedLevelResult').textContent = formatNumber(current.level);
+        byId('farmCurrentTotalResult').textContent = formatNumber(current.totalXP);
+        byId('farmRemainingXpResult').textContent = formatNumber(Math.max(0, targetRow.totalXP - current.totalXP));
+        byId('farmCycleXpResult').textContent = 'Missing';
+        byId('farmPlotsNeededResult').textContent = 'Missing';
+        byId('farmRunsNeededResult').textContent = 'Missing';
+        byId('farmSeedsNeededResult').textContent = 'Missing';
+        byId('farmHarvestAssumptionResult').textContent = 'Plant XP + Harvest XP';
+        updateSelectedCropDetails();
+        return;
+      }
+
+      const remaining = Math.max(0, targetRow.totalXP - current.totalXP);
+      const plotsNeeded = Math.ceil(remaining / crop.xpPerCycle);
+      const runsNeeded = Math.ceil(plotsNeeded / plotsPerRun);
+      const seedsNeeded = plotsNeeded * safeNumber(crop.seedsToPlant, 1);
+
+      byId('farmDetectedLevelResult').textContent = formatNumber(current.level);
+      byId('farmCurrentTotalResult').textContent = formatNumber(current.totalXP);
+      byId('farmRemainingXpResult').textContent = formatNumber(remaining);
+      byId('farmCycleXpResult').textContent = formatNumber(crop.xpPerCycle);
+      byId('farmPlotsNeededResult').textContent = formatNumber(plotsNeeded);
+      byId('farmRunsNeededResult').textContent = formatNumber(runsNeeded);
+      byId('farmSeedsNeededResult').textContent = formatNumber(seedsNeeded);
+      byId('farmHarvestAssumptionResult').textContent = 'Plant XP + Harvest XP';
+      updateSelectedCropDetails();
+    }
+
+    function resetFarming() {
+      document.querySelector('input[name="farmInputMode"][value="level"]').checked = true;
+      byId('farmCurrentLevel').value = '1';
+      byId('farmCurrentTotalXP').value = '0';
+      byId('farmTargetLevel').value = '10';
+      byId('farmPlotsPerRun').value = '1';
+      byId('farmSortMode').value = 'level';
+      syncFarmMode();
+      updateCropSelect();
+      byId('farmCropSelect').selectedIndex = 0;
+      updateSelectedCropDetails();
+      calculateFarming();
+    }
+
+    function renderXPTable() {
+      const term = byId('xpSearch').value.trim().toLowerCase();
+      const rows = xpData.filter((row) => !term || String(row.level).includes(term));
+      byId('xpTableBody').innerHTML = rows.map((row) => `<tr><td>${row.level}</td><td>${formatNumber(row.totalXP)}</td><td>${formatNumber(row.xpToNext)}</td></tr>`).join('');
+    }
+
+    function renderFarmingTable() {
+      const search = byId('farmingSearch').value.trim().toLowerCase();
+      const patch = byId('farmingPatchFilter').value;
+      const rows = farmingData.filter((row) => {
+        const matchesSearch = !search || row.crop.toLowerCase().includes(search) || row.patchType.toLowerCase().includes(search);
+        const matchesPatch = patch === 'all' || row.patchType === patch;
+        return matchesSearch && matchesPatch;
+      });
+      byId('farmingTableBody').innerHTML = rows.map((row) => `<tr><td>${row.patchType}</td><td>${row.crop}</td><td>${row.levelRequirement}</td><td>${row.seedsToPlant ?? '-'}</td><td>${row.plantXP ?? 'Missing'}</td><td>${row.harvestXP ?? 'Missing'}</td><td>${row.xpPerCycle ?? 'Missing'}</td><td>${row.growthTime || 'Not listed'}</td></tr>`).join('');
+    }
+
+    function populatePatchFilter() {
+      const patchTypes = ['all', ...new Set(farmingData.map((row) => row.patchType))];
+      byId('farmingPatchFilter').innerHTML = patchTypes.map((type) => `<option value="${type}">${type === 'all' ? 'All patch types' : type}</option>`).join('');
+    }
+
+    function initStats() {
+      byId('xpStatLevels').textContent = formatNumber(xpData.length);
+      byId('xpStatCapXp').textContent = formatNumber(xpData[xpData.length - 1].totalXP);
+      byId('farmStatRecords').textContent = formatNumber(farmingData.length);
+      byId('farmStatPatchTypes').textContent = formatNumber(new Set(farmingData.map((row) => row.patchType)).size);
+      byId('farmStatMinLevel').textContent = formatNumber(Math.min(...farmingData.map((row) => row.levelRequirement)));
+      byId('farmStatMaxLevel').textContent = formatNumber(Math.max(...farmingData.map((row) => row.levelRequirement)));
+    }
+
+    function initTabs() {
+      document.querySelectorAll('.tab-button[data-tab]').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.tab-button[data-tab]').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.remove('active'));
+          button.classList.add('active');
+          byId(button.dataset.tab).classList.add('active');
+        });
+      });
+    }
+
+    initTabs();
+    populateLevelSelect(byId('xpCurrentLevel'));
+    populateLevelSelect(byId('xpTargetLevel'));
+    populateLevelSelect(byId('farmCurrentLevel'));
+    populateLevelSelect(byId('farmTargetLevel'));
+    initStats();
+    populatePatchFilter();
+    updateCropSelect();
+    renderXPTable();
+    renderFarmingTable();
+    syncXpMode();
+    syncFarmMode();
+    calculateXP();
+    calculateFarming();
+
+    document.querySelectorAll('input[name="xpInputMode"]').forEach((radio) => radio.addEventListener('change', () => { syncXpMode(); calculateXP(); }));
+    document.querySelectorAll('input[name="farmInputMode"]').forEach((radio) => radio.addEventListener('change', () => { syncFarmMode(); calculateFarming(); }));
+
+    byId('xpCalculateButton').addEventListener('click', calculateXP);
+    byId('xpResetButton').addEventListener('click', resetXP);
+    byId('farmCalculateButton').addEventListener('click', calculateFarming);
+    byId('farmResetButton').addEventListener('click', resetFarming);
+    byId('xpCurrentLevel').addEventListener('change', calculateXP);
+    byId('xpCurrentTotal').addEventListener('input', calculateXP);
+    byId('xpTargetLevel').addEventListener('change', calculateXP);
+    byId('farmCurrentLevel').addEventListener('change', calculateFarming);
+    byId('farmCurrentTotalXP').addEventListener('input', calculateFarming);
+    byId('farmTargetLevel').addEventListener('change', calculateFarming);
+    byId('farmPlotsPerRun').addEventListener('input', calculateFarming);
+    byId('farmSortMode').addEventListener('change', () => { updateCropSelect(); calculateFarming(); });
+    byId('farmCropSelect').addEventListener('change', () => { updateSelectedCropDetails(); calculateFarming(); });
+    byId('xpSearch').addEventListener('input', renderXPTable);
+    byId('farmingSearch').addEventListener('input', renderFarmingTable);
+    byId('farmingPatchFilter').addEventListener('change', renderFarmingTable);
+  </script>
 </body>
 </html>
